@@ -3,6 +3,7 @@
 #include <whb/log.h>
 #include <whb/log_udp.h>
 #include <coreinit/time.h>
+#include <coreinit/thread.h>
 #include <math.h>
 
 int main(int argc, char **argv)
