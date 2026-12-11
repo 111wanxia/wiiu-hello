@@ -187,7 +187,8 @@ int main(int argc, char **argv)
 
         if (err == VPAD_READ_SUCCESS) {
             if (pressed & VPAD_BUTTON_PLUS) {
-                break;
+                WHBProcShutdown();
+                exit(0);
             }
             if (pressed & VPAD_BUTTON_RIGHT) {
                 if ((sel % 3) < 2) { sel++; dirty = 1; }
@@ -226,12 +227,6 @@ int main(int argc, char **argv)
         OSSleepTicks(OSMillisecondsToTicks(16));
     }
 
-    GX2RDestroyBufferEx(&positionBuffer, 0);
-    GX2RDestroyBufferEx(&colourBuffer, 0);
-
-    VPADShutdown();
-    WHBGfxShutdown();
     WHBProcShutdown();
-    WHBLogUdpDeinit();
     return 0;
 }
