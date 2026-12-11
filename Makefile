@@ -13,9 +13,9 @@ TOPDIR ?= $(CURDIR)
 # APP_SHORTNAME sets the short name of the application
 # APP_AUTHOR sets the author of the application
 #-------------------------------------------------------------------------------
-APP_NAME	:= Hello Wii U
-APP_SHORTNAME	:= HelloWiiU
-APP_AUTHOR	:= built by me
+APP_NAME	:= Go shop
+APP_SHORTNAME	:= Goshop
+APP_AUTHOR	:= me
 
 include $(DEVKITPRO)/wut/share/wut_rules
 
