@@ -1,9 +1,10 @@
 name: build
-permissions:
-  contents: write
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -11,7 +12,6 @@ jobs:
     container: devkitpro/devkitppc:latest
     steps:
       - uses: actions/checkout@v4
-      - run: dkp-pacman -Syu --noconfirm --needed wiiu-dev
       - run: make -j4
       - uses: actions/upload-artifact@v4
         with:
