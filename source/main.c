@@ -16,6 +16,7 @@
 #include <coreinit/time.h>
 #include <coreinit/debug.h>
 #include <vpad/input.h>
+#include <sysapp/launch.h>
 
 #define MAX_VERTS 30000
 #define GAME_COUNT 6
@@ -356,7 +357,8 @@ int main(int argc, char **argv)
 
         if (err == VPAD_READ_SUCCESS) {
             if (pressed & VPAD_BUTTON_PLUS) {
-                exit(0);
+                SYSLaunchMenu();
+                while (1) { OSSleepTicks(OSSecondsToTicks(1)); }
             }
             if (pressed & VPAD_BUTTON_DOWN) {
                 sel = (sel + 1) % GAME_COUNT;
