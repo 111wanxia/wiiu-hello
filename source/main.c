@@ -215,7 +215,7 @@ static void buildHighlight(int index, float pulse)
 {
     float y = 0.42f - index * 0.17f;
     float x0 = -0.92f, x1 = 0.92f;
-    float y0 = y - 0.115f, y1 = y + 0.045f;
+        float y0 = y - 0.090f, y1 = y + 0.012f;
     float px[6] = { x0, x1, x0, x0, x1, x1 };
     float py[6] = { y0, y0, y1, y1, y0, y1 };
     float r = 0.10f + pulse * 0.25f;
