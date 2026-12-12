@@ -12,112 +12,272 @@
 #include <whb/gfx.h>
 #include <whb/log.h>
 #include <whb/log_udp.h>
-
 #include <coreinit/thread.h>
 #include <coreinit/time.h>
 #include <coreinit/debug.h>
 #include <vpad/input.h>
 
-#define TILE_COUNT 6
-#define VERTS_PER_TILE 6
+#define MAX_VERTS 30000
+#define GAME_COUNT 6
 
-typedef struct {
-    float r, g, b;
-    const char *name;
-} TileInfo;
-
-static const TileInfo tiles[TILE_COUNT] = {
-    { 0.15f, 0.45f, 0.90f, "Fast Racing Neo"  },
-    { 0.90f, 0.35f, 0.20f, "Shovel Knight"    },
-    { 0.20f, 0.70f, 0.40f, "Pushmo World"     },
-    { 0.65f, 0.35f, 0.80f, "Steamworld Dig"   },
-    { 0.90f, 0.75f, 0.15f, "Nano Assault Neo" },
-    { 0.20f, 0.65f, 0.75f, "Wii Sports Club"  },
+static const unsigned char font8x8[95][8] = {
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+    {0x20,0x20,0x20,0x20,0x00,0x20,0x00,0x00},
+    {0x50,0x50,0x00,0x00,0x00,0x00,0x00,0x00},
+    {0x00,0x20,0xF0,0x20,0xF0,0x40,0x00,0x00},
+    {0x20,0x70,0xA0,0x60,0x50,0xF0,0x40,0x00},
+    {0xF0,0xF0,0x20,0x40,0x78,0xB8,0x00,0x00},
+    {0xE0,0xA0,0xC0,0xD0,0xA0,0xF0,0x00,0x00},
+    {0x20,0x20,0x00,0x00,0x00,0x00,0x00,0x00},
+    {0x10,0x20,0x40,0x40,0x40,0x40,0x20,0x10},
+    {0x40,0x20,0x10,0x10,0x10,0x10,0x20,0x40},
+    {0x20,0x20,0x20,0x00,0x00,0x00,0x00,0x00},
+    {0x00,0x20,0x20,0xF8,0x20,0x20,0x00,0x00},
+    {0x00,0x00,0x00,0x00,0x00,0x20,0x60,0x00},
+    {0x00,0x00,0x00,0x60,0x00,0x00,0x00,0x00},
+    {0x00,0x00,0x00,0x00,0x00,0x20,0x00,0x00},
+    {0x10,0x20,0x20,0x40,0x40,0x80,0x80,0x00},
+    {0x00,0x60,0xB0,0xF0,0xD0,0x60,0x00,0x00},
+    {0x00,0x60,0x20,0x20,0x20,0x70,0x00,0x00},
+    {0x00,0x70,0x50,0x10,0x20,0x70,0x00,0x00},
+    {0x00,0x70,0x10,0x30,0x10,0x70,0x00,0x00},
+    {0x00,0x60,0x60,0xA0,0xF0,0x20,0x00,0x00},
+    {0x00,0x70,0x40,0x70,0x10,0x60,0x00,0x00},
+    {0x00,0x70,0x80,0xF0,0x90,0x60,0x00,0x00},
+    {0x00,0xE0,0x20,0x40,0x40,0x80,0x00,0x00},
+    {0x00,0xF0,0x90,0x60,0x90,0xF0,0x00,0x00},
+    {0x00,0x60,0x90,0xF0,0x10,0xE0,0x00,0x00},
+    {0x00,0x00,0x20,0x00,0x00,0x20,0x00,0x00},
+    {0x00,0x00,0x20,0x00,0x00,0x20,0x60,0x00},
+    {0x00,0x00,0x10,0x20,0x20,0x10,0x00,0x00},
+    {0x00,0x00,0x70,0x00,0x70,0x00,0x00,0x00},
+    {0x00,0x00,0x40,0x20,0x20,0x40,0x00,0x00},
+    {0x60,0x10,0x10,0x70,0x00,0x40,0x00,0x00},
+    {0x30,0x48,0xB8,0xB8,0xB8,0xA8,0x80,0x70},
+    {0x00,0x20,0x50,0x50,0x70,0x90,0x00,0x00},
+    {0x00,0x78,0x48,0x70,0x48,0x78,0x00,0x00},
+    {0x00,0x60,0x80,0x80,0x80,0x60,0x00,0x00},
+    {0x00,0xE0,0x90,0x90,0x90,0xE0,0x00,0x00},
+    {0x00,0x70,0x40,0x70,0x40,0x70,0x00,0x00},
+    {0x00,0x70,0x40,0x70,0x40,0x40,0x00,0x00},
+    {0x00,0x70,0x80,0xB0,0x90,0x70,0x00,0x00},
+    {0x00,0x90,0x90,0xF0,0x90,0x90,0x00,0x00},
+    {0x00,0x70,0x20,0x20,0x20,0x70,0x00,0x00},
+    {0x00,0x70,0x10,0x10,0x10,0x70,0x00,0x00},
+    {0x00,0x50,0x60,0x60,0x60,0x50,0x00,0x00},
+    {0x00,0x40,0x40,0x40,0x40,0x70,0x00,0x00},
+    {0x00,0x60,0x60,0x90,0x90,0x90,0x00,0x00},
+    {0x00,0x90,0xD0,0xD0,0xB0,0x90,0x00,0x00},
+    {0x00,0x60,0x90,0x90,0x90,0x60,0x00,0x00},
+    {0x00,0x78,0x48,0x70,0x40,0x40,0x00,0x00},
+    {0x00,0x60,0x90,0x90,0x90,0x60,0x30,0x00},
+    {0x00,0x70,0x50,0x60,0x50,0x50,0x00,0x00},
+    {0x00,0x78,0x40,0x30,0x08,0x78,0x00,0x00},
+    {0x00,0xF8,0x20,0x20,0x20,0x20,0x00,0x00},
+    {0x00,0x90,0x90,0x90,0x90,0xF0,0x00,0x00},
+    {0x00,0x50,0x50,0x50,0x50,0x20,0x00,0x00},
+    {0x00,0x90,0x90,0x90,0xF0,0x90,0x00,0x00},
+    {0x00,0x90,0x60,0x20,0x60,0x90,0x00,0x00},
+    {0x00,0x88,0x50,0x20,0x20,0x20,0x00,0x00},
+    {0x00,0xE0,0x20,0x40,0x80,0xF0,0x00,0x00},
+    {0x60,0x40,0x40,0x40,0x40,0x40,0x40,0x60},
+    {0x40,0x40,0x20,0x20,0x10,0x10,0x08,0x00},
+    {0x60,0x20,0x20,0x20,0x20,0x20,0x20,0x60},
+    {0x00,0x40,0xA0,0xA0,0x00,0x00,0x00,0x00},
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xF0},
+    {0x20,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+    {0x00,0x00,0x78,0x78,0x48,0x78,0x00,0x00},
+    {0x40,0x40,0x78,0x48,0x48,0x70,0x00,0x00},
+    {0x00,0x00,0x30,0x40,0x40,0x70,0x00,0x00},
+    {0x10,0x10,0x70,0x90,0x90,0xF0,0x00,0x00},
+    {0x00,0x00,0x70,0xF0,0x80,0x70,0x00,0x00},
+    {0x70,0x40,0xE0,0x40,0x40,0x40,0x00,0x00},
+    {0x00,0x00,0xF0,0x90,0xF0,0xF0,0x90,0xE0},
+    {0x40,0x40,0x70,0x50,0x50,0x50,0x00,0x00},
+    {0x20,0x00,0x60,0x20,0x20,0x70,0x00,0x00},
+    {0x10,0x00,0x70,0x10,0x10,0x10,0x10,0x70},
+    {0x40,0x40,0x50,0x60,0x50,0x48,0x00,0x00},
+    {0x60,0x20,0x20,0x20,0x20,0x70,0x00,0x00},
+    {0x00,0x00,0xF8,0xA8,0xA8,0xA8,0x00,0x00},
+    {0x00,0x00,0x70,0x50,0x50,0x50,0x00,0x00},
+    {0x00,0x00,0x60,0x90,0x90,0x60,0x00,0x00},
+    {0x00,0x00,0x70,0x50,0x50,0x70,0x40,0x40},
+    {0x00,0x00,0x70,0x90,0x90,0xF0,0x10,0x10},
+    {0x00,0x00,0x78,0x48,0x40,0x40,0x00,0x00},
+    {0x00,0x00,0x70,0x40,0x30,0x70,0x00,0x00},
+    {0x00,0x40,0xF0,0x40,0x40,0x70,0x00,0x00},
+    {0x00,0x00,0x50,0x50,0x50,0x70,0x00,0x00},
+    {0x00,0x00,0x50,0x50,0x50,0x20,0x00,0x00},
+    {0x00,0x00,0x10,0x60,0xE0,0xA0,0x00,0x00},
+    {0x00,0x00,0x90,0x60,0x60,0x90,0x00,0x00},
+    {0x00,0x00,0x50,0x50,0x50,0x20,0x20,0xC0},
+    {0x00,0x00,0x70,0x20,0x20,0x70,0x00,0x00},
+    {0x30,0x20,0x20,0x40,0x20,0x20,0x20,0x30},
+    {0x20,0x20,0x20,0x20,0x20,0x20,0x20,0x20},
+    {0x60,0x20,0x20,0x10,0x20,0x20,0x20,0x60},
+    {0x00,0x00,0x00,0xD0,0xB0,0x00,0x00,0x00},
 };
 
-static float sPositions[TILE_COUNT * VERTS_PER_TILE * 4];
-static float sColours[TILE_COUNT * VERTS_PER_TILE * 4];
+static const char *gameNames[GAME_COUNT] = {
+    "Fast Racing Neo",
+    "Shovel Knight",
+    "Pushmo World",
+    "Steamworld Dig",
+    "Nano Assault Neo",
+    "Wii Sports Club",
+};
+
+static const char *gameSizes[GAME_COUNT] = {
+    "1.0 GB", "0.5 GB", "0.5 GB", "0.4 GB", "0.3 GB", "1.5 GB",
+};
+
+static float sPos[MAX_VERTS * 4];
+static float sCol[MAX_VERTS * 4];
+static int vcount = 0;
+
+static float hPos[6 * 4];
+static float hCol[6 * 4];
 
 static WHBGfxShaderGroup group;
-static GX2RBuffer positionBuffer = { 0 };
-static GX2RBuffer colourBuffer   = { 0 };
+static GX2RBuffer textPosBuf = { 0 };
+static GX2RBuffer textColBuf = { 0 };
+static GX2RBuffer hiPosBuf   = { 0 };
+static GX2RBuffer hiColBuf   = { 0 };
 
 static int sel = 0;
 
-static void setQuad(int idx, float x0, float y0, float x1, float y1,
-                    float r, float g, float b)
+static void addQuad(float x0, float y0, float x1, float y1, float r, float g, float b)
 {
-    int base = idx * VERTS_PER_TILE;
-    float px[VERTS_PER_TILE] = { x0, x1, x0, x0, x1, x1 };
-    float py[VERTS_PER_TILE] = { y0, y0, y1, y1, y0, y1 };
+    float px[6] = { x0, x1, x0, x0, x1, x1 };
+    float py[6] = { y0, y0, y1, y1, y0, y1 };
     int i;
 
-    for (i = 0; i < VERTS_PER_TILE; i++) {
-        int v = (base + i) * 4;
-        sPositions[v + 0] = px[i];
-        sPositions[v + 1] = py[i];
-        sPositions[v + 2] = 0.0f;
-        sPositions[v + 3] = 1.0f;
-
-        sColours[v + 0] = r;
-        sColours[v + 1] = g;
-        sColours[v + 2] = b;
-        sColours[v + 3] = 1.0f;
+    for (i = 0; i < 6; i++) {
+        int v;
+        if (vcount >= MAX_VERTS) return;
+        v = vcount * 4;
+        sPos[v + 0] = px[i];
+        sPos[v + 1] = py[i];
+        sPos[v + 2] = 0.0f;
+        sPos[v + 3] = 1.0f;
+        sCol[v + 0] = r;
+        sCol[v + 1] = g;
+        sCol[v + 2] = b;
+        sCol[v + 3] = 1.0f;
+        vcount++;
     }
 }
 
-static void buildGeometry(void)
+static void drawText(float x, float y, float px, const char *s,
+                     float r, float g, float b)
 {
-    int i;
-    for (i = 0; i < TILE_COUNT; i++) {
-        int col = i % 3;
-        int row = i / 3;
-
-        float x0 = -0.95f + col * 0.65f;
-        float x1 = x0 + 0.55f;
-        float y1 = 0.90f - row * 0.75f;
-        float y0 = y1 - 0.55f;
-
-        float r = tiles[i].r;
-        float g = tiles[i].g;
-        float b = tiles[i].b;
-
-        if (i == sel) {
-            r = r * 0.4f + 0.6f;
-            g = g * 0.4f + 0.6f;
-            b = b * 0.4f + 0.6f;
-        } else {
-            r *= 0.55f;
-            g *= 0.55f;
-            b *= 0.55f;
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c >= 32 && c <= 126) {
+            const unsigned char *glyph = font8x8[c - 32];
+            int row;
+            for (row = 0; row < 8; row++) {
+                unsigned char bits = glyph[row];
+                int col;
+                for (col = 0; col < 8; col++) {
+                    if (bits & (0x80 >> col)) {
+                        float gx = x + col * px;
+                        float gy = y - row * px;
+                        addQuad(gx, gy - px, gx + px, gy, r, g, b);
+                    }
+                }
+            }
         }
-
-        setQuad(i, x0, y0, x1, y1, r, g, b);
+        x += px * 9.0f;
     }
 }
 
-static void uploadGeometry(void)
+static void buildText(void)
+{
+    int i;
+
+    vcount = 0;
+
+    drawText(-0.30f, 0.88f, 0.016f, "GO SHOP", 1.0f, 0.85f, 0.10f);
+
+    for (i = 0; i < GAME_COUNT; i++) {
+        float y = 0.42f - i * 0.17f;
+        drawText(-0.82f, y, 0.0085f, gameNames[i], 0.95f, 0.95f, 0.95f);
+        drawText(0.45f, y, 0.0085f, gameSizes[i], 0.70f, 0.80f, 0.95f);
+    }
+
+    drawText(-0.82f, -0.86f, 0.0075f,
+             "[UP/DOWN] MOVE   [A] INFO   [+] EXIT",
+             0.65f, 0.70f, 0.80f);
+}
+
+static void buildHighlight(int index, float pulse)
+{
+    float y = 0.42f - index * 0.17f;
+    float x0 = -0.92f, x1 = 0.92f;
+    float y0 = y - 0.115f, y1 = y + 0.045f;
+    float px[6] = { x0, x1, x0, x0, x1, x1 };
+    float py[6] = { y0, y0, y1, y1, y0, y1 };
+    float r = 0.10f + pulse * 0.25f;
+    float g = 0.18f + pulse * 0.35f;
+    float b = 0.35f + pulse * 0.45f;
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        hPos[i * 4 + 0] = px[i];
+        hPos[i * 4 + 1] = py[i];
+        hPos[i * 4 + 2] = 0.0f;
+        hPos[i * 4 + 3] = 1.0f;
+        hCol[i * 4 + 0] = r;
+        hCol[i * 4 + 1] = g;
+        hCol[i * 4 + 2] = b;
+        hCol[i * 4 + 3] = 1.0f;
+    }
+}
+
+static void drawBuffer(GX2RBuffer *pb, GX2RBuffer *cb, int count)
+{
+    GX2RSetAttributeBuffer(pb, 0, pb->elemSize, 0);
+    GX2RSetAttributeBuffer(cb, 1, cb->elemSize, 0);
+    GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLES, count, 0, 1);
+}
+
+static void renderFrame(float pulse)
 {
     void *p;
     void *c;
 
-    p = GX2RLockBufferEx(&positionBuffer, 0);
-    memcpy(p, sPositions, sizeof(sPositions));
-    GX2RUnlockBufferEx(&positionBuffer, 0);
+    buildHighlight(sel, pulse);
 
-    c = GX2RLockBufferEx(&colourBuffer, 0);
-    memcpy(c, sColours, sizeof(sColours));
-    GX2RUnlockBufferEx(&colourBuffer, 0);
-}
+    p = GX2RLockBufferEx(&hiPosBuf, 0);
+    memcpy(p, hPos, sizeof(hPos));
+    GX2RUnlockBufferEx(&hiPosBuf, 0);
 
-static void drawScene(void)
-{
+    c = GX2RLockBufferEx(&hiColBuf, 0);
+    memcpy(c, hCol, sizeof(hCol));
+    GX2RUnlockBufferEx(&hiColBuf, 0);
+
+    WHBGfxBeginRender();
+
+    WHBGfxBeginRenderTV();
+    WHBGfxClearColor(0.05f, 0.07f, 0.11f, 1.0f);
     GX2SetFetchShader(&group.fetchShader);
     GX2SetVertexShader(group.vertexShader);
     GX2SetPixelShader(group.pixelShader);
-    GX2RSetAttributeBuffer(&positionBuffer, 0, positionBuffer.elemSize, 0);
-    GX2RSetAttributeBuffer(&colourBuffer, 1, colourBuffer.elemSize, 0);
-    GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLES, TILE_COUNT * VERTS_PER_TILE, 0, 1);
+    drawBuffer(&hiPosBuf, &hiColBuf, 6);
+    drawBuffer(&textPosBuf, &textColBuf, vcount);
+    WHBGfxFinishRenderTV();
+
+    WHBGfxBeginRenderDRC();
+    WHBGfxClearColor(0.05f, 0.07f, 0.11f, 1.0f);
+    GX2SetFetchShader(&group.fetchShader);
+    GX2SetVertexShader(group.vertexShader);
+    GX2SetPixelShader(group.pixelShader);
+    drawBuffer(&hiPosBuf, &hiColBuf, 6);
+    drawBuffer(&textPosBuf, &textColBuf, vcount);
+    WHBGfxFinishRenderDRC();
+
+    WHBGfxFinishRender();
 }
 
 int main(int argc, char **argv)
@@ -130,7 +290,10 @@ int main(int argc, char **argv)
     uint32_t held = 0;
     uint32_t prev = 0;
     uint32_t pressed = 0;
-    int dirty = 1;
+    float phase = 0.0f;
+    float dir = 1.0f;
+    void *p;
+    void *c;
 
     WHBLogUdpInit();
     WHBProcInit();
@@ -138,44 +301,50 @@ int main(int argc, char **argv)
     VPADInit();
 
     gshFile = fopen("/vol/content/pos_col_shader.gsh", "r");
-    if (!gshFile) {
-        OSFatal("Failed to open shader");
-    }
-
+    if (!gshFile) OSFatal("Failed to open shader");
     fseek(gshFile, 0, SEEK_END);
     gshSize = ftell(gshFile);
     rewind(gshFile);
-
     gshData = malloc(gshSize);
-    if (fread(gshData, 1, gshSize, gshFile) != gshSize) {
-        OSFatal("Failed to read shader");
-    }
+    if (fread(gshData, 1, gshSize, gshFile) != gshSize) OSFatal("Failed to read shader");
     fclose(gshFile);
 
     memset(&group, 0, sizeof(group));
-    if (!WHBGfxLoadGFDShaderGroup(&group, 0, gshData)) {
-        OSFatal("Failed to load shader group");
-    }
-
+    if (!WHBGfxLoadGFDShaderGroup(&group, 0, gshData)) OSFatal("Failed to load shader");
     WHBGfxInitShaderAttribute(&group, "aPosition", 0, 0, GX2_ATTRIB_FORMAT_FLOAT_32_32_32_32);
     WHBGfxInitShaderAttribute(&group, "aColour",   1, 0, GX2_ATTRIB_FORMAT_FLOAT_32_32_32_32);
     WHBGfxInitFetchShader(&group);
-
     free(gshData);
 
-    positionBuffer.flags = GX2R_RESOURCE_BIND_VERTEX_BUFFER |
-                           GX2R_RESOURCE_USAGE_CPU_WRITE |
-                           GX2R_RESOURCE_USAGE_GPU_READ;
-    positionBuffer.elemSize  = 4 * 4;
-    positionBuffer.elemCount = TILE_COUNT * VERTS_PER_TILE;
-    GX2RCreateBuffer(&positionBuffer);
+    buildText();
 
-    colourBuffer.flags = GX2R_RESOURCE_BIND_VERTEX_BUFFER |
-                         GX2R_RESOURCE_USAGE_CPU_WRITE |
-                         GX2R_RESOURCE_USAGE_GPU_READ;
-    colourBuffer.elemSize  = 4 * 4;
-    colourBuffer.elemCount = TILE_COUNT * VERTS_PER_TILE;
-    GX2RCreateBuffer(&colourBuffer);
+    textPosBuf.flags = GX2R_RESOURCE_BIND_VERTEX_BUFFER | GX2R_RESOURCE_USAGE_CPU_WRITE | GX2R_RESOURCE_USAGE_GPU_READ;
+    textPosBuf.elemSize = 4 * 4;
+    textPosBuf.elemCount = MAX_VERTS;
+    GX2RCreateBuffer(&textPosBuf);
+
+    textColBuf.flags = textPosBuf.flags;
+    textColBuf.elemSize = 4 * 4;
+    textColBuf.elemCount = MAX_VERTS;
+    GX2RCreateBuffer(&textColBuf);
+
+    hiPosBuf.flags = textPosBuf.flags;
+    hiPosBuf.elemSize = 4 * 4;
+    hiPosBuf.elemCount = 6;
+    GX2RCreateBuffer(&hiPosBuf);
+
+    hiColBuf.flags = textPosBuf.flags;
+    hiColBuf.elemSize = 4 * 4;
+    hiColBuf.elemCount = 6;
+    GX2RCreateBuffer(&hiColBuf);
+
+    p = GX2RLockBufferEx(&textPosBuf, 0);
+    memcpy(p, sPos, sizeof(float) * 4 * vcount);
+    GX2RUnlockBufferEx(&textPosBuf, 0);
+
+    c = GX2RLockBufferEx(&textColBuf, 0);
+    memcpy(c, sCol, sizeof(float) * 4 * vcount);
+    GX2RUnlockBufferEx(&textColBuf, 0);
 
     while (WHBProcIsRunning()) {
         memset(&status, 0, sizeof(status));
@@ -190,39 +359,19 @@ int main(int argc, char **argv)
                 WHBProcShutdown();
                 exit(0);
             }
-            if (pressed & VPAD_BUTTON_RIGHT) {
-                if ((sel % 3) < 2) { sel++; dirty = 1; }
-            }
-            if (pressed & VPAD_BUTTON_LEFT) {
-                if ((sel % 3) > 0) { sel--; dirty = 1; }
-            }
             if (pressed & VPAD_BUTTON_DOWN) {
-                if (sel < 3) { sel += 3; dirty = 1; }
+                sel = (sel + 1) % GAME_COUNT;
             }
             if (pressed & VPAD_BUTTON_UP) {
-                if (sel >= 3) { sel -= 3; dirty = 1; }
+                sel = (sel + GAME_COUNT - 1) % GAME_COUNT;
             }
         }
 
-        if (dirty) {
-            buildGeometry();
-            uploadGeometry();
-            dirty = 0;
-        }
+        phase += dir * 0.04f;
+        if (phase > 1.0f) { phase = 1.0f; dir = -1.0f; }
+        if (phase < 0.0f) { phase = 0.0f; dir =  1.0f; }
 
-        WHBGfxBeginRender();
-
-        WHBGfxBeginRenderTV();
-        WHBGfxClearColor(0.06f, 0.08f, 0.12f, 1.0f);
-        drawScene();
-        WHBGfxFinishRenderTV();
-
-        WHBGfxBeginRenderDRC();
-        WHBGfxClearColor(0.06f, 0.08f, 0.12f, 1.0f);
-        drawScene();
-        WHBGfxFinishRenderDRC();
-
-        WHBGfxFinishRender();
+        renderFrame(phase);
 
         OSSleepTicks(OSMillisecondsToTicks(16));
     }
