@@ -2,6 +2,7 @@
 #include <gx2/draw.h>
 #include <gx2/shaders.h>
 #include <gx2/mem.h>
+#include <gx2/event.h>
 #include <gx2/registers.h>
 #include <gx2r/draw.h>
 #include <gx2r/buffer.h>
@@ -357,6 +358,13 @@ int main(int argc, char **argv)
 
         if (err == VPAD_READ_SUCCESS) {
             if (pressed & VPAD_BUTTON_PLUS) {
+                GX2DrawDone();
+                GX2RDestroyBufferEx(&hiPosBuf, 0);
+                GX2RDestroyBufferEx(&hiColBuf, 0);
+                GX2RDestroyBufferEx(&textPosBuf, 0);
+                GX2RDestroyBufferEx(&textColBuf, 0);
+                WHBGfxShutdown();
+                VPADShutdown();
                 SYSLaunchMenu();
                 while (1) { OSSleepTicks(OSSecondsToTicks(1)); }
             }
